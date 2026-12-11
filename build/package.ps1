@@ -23,6 +23,8 @@ dotnet publish (Join-Path $root "src\Sampo.Desktop\Sampo.Desktop.csproj") `
     -p:Version=$Version `
     --output $publish
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish failed" }
+# The compiled XAML lives in Sampo.pri; without it the app closes at once.
+if (-not (Test-Path (Join-Path $publish "Sampo.pri"))) { throw "Sampo.pri is missing from the published app" }
 
 function Find-Iscc {
     $command = Get-Command iscc.exe -ErrorAction SilentlyContinue

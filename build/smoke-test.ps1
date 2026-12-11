@@ -15,7 +15,15 @@ $data = Join-Path $env:LOCALAPPDATA "Sampo"
 $runKey = "HKCU:\Software\Microsoft\Windows\CurrentVersion\Run"
 
 function Check([bool] $condition, [string] $what) {
-    if (-not $condition) { throw "FAILED: $what" }
+    if (-not $condition) {
+        # What Windows and Sampo know about a crash.
+        $crashLog = Join-Path $data "crash.log"
+        if (Test-Path $crashLog) { Write-Host "--- crash.log"; Get-Content $crashLog | Write-Host }
+        Write-Host "--- recent application errors"
+        Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 2; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue |
+            Select-Object -First 5 | ForEach-Object { Write-Host "[$($_.ProviderName)] $($_.Message)" }
+        throw "FAILED: $what"
+    }
     Write-Host "ok: $what"
 }
 
@@ -69,7 +77,7 @@ function Shoot([string] $page, [string] $theme) {
     do {
         Start-Sleep -Milliseconds 500
         $process.Refresh()
-        Check (-not $process.HasExited) "Sampo is running ($page, $theme)"
+        if ($process.HasExited) { Check $false "Sampo is running ($page, $theme), exit code $($process.ExitCode)" }
     } while ($process.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
     $handle = $process.MainWindowHandle
     Check ($handle -ne [IntPtr]::Zero) "Sampo shows its window ($page, $theme)"

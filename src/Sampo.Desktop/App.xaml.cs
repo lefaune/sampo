@@ -30,7 +30,26 @@ public partial class App : Application
 
     public App()
     {
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => WriteCrashLog(e.ExceptionObject);
+        UnhandledException += (_, e) => WriteCrashLog(e.Exception);
         InitializeComponent();
+    }
+
+    /// <summary>Where an unexpected error is written before Sampo closes, to report it.</summary>
+    public static string CrashLogPath =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sampo", "crash.log");
+
+    private static void WriteCrashLog(object error)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(CrashLogPath)!);
+            File.AppendAllText(CrashLogPath, $"{DateTimeOffset.Now:O} Sampo {Version()}{Environment.NewLine}{error}{Environment.NewLine}{Environment.NewLine}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Nothing more can be done.
+        }
     }
 
     public static string AssetPath(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", name);
