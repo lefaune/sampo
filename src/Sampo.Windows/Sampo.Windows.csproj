@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Windows plumbing for the app: tray icon, start with Windows, single instance, Explorer.
+    Plain net8.0 so that it also compiles (and is checked by the platform analyzer) on Linux; it only runs on Windows.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Sampo.Windows</RootNamespace>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Sampo.Presentation\Sampo.Presentation.csproj" />
+  </ItemGroup>
+
+</Project>

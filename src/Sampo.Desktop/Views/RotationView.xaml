@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Sampo.Desktop.Views.RotationView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:Sampo.Presentation.ViewModels">
+
+    <ScrollViewer>
+        <StackPanel Padding="24,4,24,24" MaxWidth="820" HorizontalAlignment="Left" Spacing="4">
+            <TextBlock Text="{x:Bind ViewModel.Text.RotationTitle, Mode=OneWay}" Style="{StaticResource PageTitleStyle}" />
+
+            <!-- When: interval, random delay, or on demand. -->
+            <Border Style="{StaticResource CardStyle}" Margin="0,8,0,0">
+                <StackPanel Spacing="10">
+                    <RadioButton GroupName="Mode" Content="{x:Bind ViewModel.Text.ModeInterval, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.IsInterval, Mode=TwoWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" Visibility="{x:Bind ViewModel.Rotation.IsInterval, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind ViewModel.Text.Every, Mode=OneWay}" VerticalAlignment="Center" />
+                        <NumberBox Width="110" Minimum="1" SpinButtonPlacementMode="Compact" Value="{x:Bind ViewModel.Rotation.Interval.Amount, Mode=TwoWay}" />
+                        <ComboBox MinWidth="130" ItemsSource="{x:Bind ViewModel.Rotation.UnitNames, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.Rotation.Interval.UnitIndex, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <RadioButton GroupName="Mode" Content="{x:Bind ViewModel.Text.ModeRandom, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.IsRandom, Mode=TwoWay}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0" Visibility="{x:Bind ViewModel.Rotation.IsRandom, Mode=OneWay}">
+                        <TextBlock Text="{x:Bind ViewModel.Text.Between, Mode=OneWay}" VerticalAlignment="Center" />
+                        <NumberBox Width="110" Minimum="1" SpinButtonPlacementMode="Compact" Value="{x:Bind ViewModel.Rotation.RandomMin.Amount, Mode=TwoWay}" />
+                        <ComboBox MinWidth="130" ItemsSource="{x:Bind ViewModel.Rotation.UnitNames, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.Rotation.RandomMin.UnitIndex, Mode=TwoWay}" />
+                        <TextBlock Text="{x:Bind ViewModel.Text.And, Mode=OneWay}" VerticalAlignment="Center" />
+                        <NumberBox Width="110" Minimum="1" SpinButtonPlacementMode="Compact" Value="{x:Bind ViewModel.Rotation.RandomMax.Amount, Mode=TwoWay}" />
+                        <ComboBox MinWidth="130" ItemsSource="{x:Bind ViewModel.Rotation.UnitNames, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.Rotation.RandomMax.UnitIndex, Mode=TwoWay}" />
+                    </StackPanel>
+
+                    <RadioButton GroupName="Mode" Content="{x:Bind ViewModel.Text.ModeOnDemand, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.IsOnDemand, Mode=TwoWay}" />
+
+                    <ToggleSwitch Header="{x:Bind ViewModel.Text.PauseRotation, Mode=OneWay}" IsOn="{x:Bind ViewModel.Rotation.Paused, Mode=TwoWay}" Margin="0,6,0,0" />
+                    <ToggleSwitch Header="{x:Bind ViewModel.Text.RestartTimer, Mode=OneWay}" IsOn="{x:Bind ViewModel.Rotation.RestartTimerAfterChange, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+
+            <!-- Events and times of day. -->
+            <TextBlock Text="{x:Bind ViewModel.Text.EventsTitle, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="4">
+                    <CheckBox Content="{x:Bind ViewModel.Text.OnLogon, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.OnLogon, Mode=TwoWay}" />
+                    <CheckBox Content="{x:Bind ViewModel.Text.OnUnlock, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.OnUnlock, Mode=TwoWay}" />
+                    <CheckBox Content="{x:Bind ViewModel.Text.OnDisplayChange, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.OnDisplayChange, Mode=TwoWay}" />
+                    <CheckBox Content="{x:Bind ViewModel.Text.OnResume, Mode=OneWay}" IsChecked="{x:Bind ViewModel.Rotation.OnResume, Mode=TwoWay}" />
+
+                    <TextBlock Text="{x:Bind ViewModel.Text.TimesOfDay, Mode=OneWay}" Style="{StaticResource BodyStrongTextBlockStyle}" Margin="0,12,0,4" />
+                    <TextBlock Text="{x:Bind ViewModel.Text.TimesOfDayNone, Mode=OneWay}" Style="{StaticResource HintStyle}" Visibility="{x:Bind ViewModel.Rotation.HasNoTimesOfDay, Mode=OneWay}" />
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.Rotation.TimesOfDay}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="8" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TimeOfDayViewModel">
+                                <Button Command="{x:Bind RemoveCommand}" ToolTipService.ToolTip="{x:Bind Text.RemoveTime, Mode=OneWay}">
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <TextBlock Text="{x:Bind Label}" />
+                                        <FontIcon Glyph="&#xE711;" FontSize="10" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
+                        <TimePicker ClockIdentifier="24HourClock" MinuteIncrement="5" Time="{x:Bind ViewModel.Rotation.NewTime, Mode=TwoWay}" />
+                        <Button Content="{x:Bind ViewModel.Text.AddTime, Mode=OneWay}" Command="{x:Bind ViewModel.Rotation.AddTimeCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- Several monitors: different images, the same image, or one image across. -->
+            <TextBlock Text="{x:Bind ViewModel.Text.DisplayTitle, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel Spacing="12">
+                    <RadioButtons ItemsSource="{x:Bind ViewModel.Rotation.DisplayModeNames, Mode=OneWay}" SelectedIndex="{x:Bind ViewModel.Rotation.DisplayModeIndex, Mode=TwoWay}" />
+                    <ComboBox
+                        MinWidth="200"
+                        Header="{x:Bind ViewModel.Text.FitTitle, Mode=OneWay}"
+                        IsEnabled="{x:Bind ViewModel.Rotation.FitApplies, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.Rotation.FitNames, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.Rotation.FitIndex, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+
+            <TextBlock Text="{x:Bind ViewModel.Text.PickingTitle, Mode=OneWay}" Style="{StaticResource SectionTitleStyle}" />
+            <TextBlock Text="{x:Bind ViewModel.Text.PickingHint, Mode=OneWay}" Style="{StaticResource HintStyle}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
