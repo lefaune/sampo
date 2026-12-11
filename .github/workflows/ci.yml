@@ -38,7 +38,7 @@ jobs:
           python-version: "3.12"
       - name: Build the installer
         shell: pwsh
-        run: ./build/package.ps1 -Version 1.0.0
+        run: ./build/package.ps1 -Version 1.0.1
       - name: Install, run and uninstall
         shell: pwsh
         run: ./build/smoke-test.ps1 -Installer (Get-Item artifacts/Sampo-*-setup-x64.exe).FullName -Screenshots artifacts/screenshots

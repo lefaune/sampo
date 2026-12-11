@@ -6,7 +6,7 @@
 ; The uninstaller closes Sampo, removes its start-with-Windows entry, and asks whether to keep the settings.
 
 #ifndef AppVersion
-  #define AppVersion "1.0.0"
+  #define AppVersion "1.0.1"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish\win-x64"
