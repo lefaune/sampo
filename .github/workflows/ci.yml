@@ -9,12 +9,33 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        include:
+          # Windows builds everything, the WinUI app included.
+          - os: windows-latest
+            solution: Sampo.sln
+          # WinUI does not build on Linux: the engine, the view-models and the Win32 plumbing do.
+          - os: ubuntu-latest
+            solution: Sampo.Portable.slnf
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet build --configuration Release
-      - run: dotnet test --configuration Release --no-build
+      - run: dotnet build ${{ matrix.solution }} --configuration Release
+      - run: dotnet test ${{ matrix.solution }} --configuration Release --no-build
+
+  app:
+    # A ready-to-run copy of the app to try, until the installer of step 4.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish src/Sampo.Desktop/Sampo.Desktop.csproj --configuration Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:SelfContained=true --output publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sampo-win-x64
+          path: publish
+          retention-days: 14

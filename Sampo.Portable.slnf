@@ -1,0 +1,13 @@
+{
+  "solution": {
+    "path": "Sampo.sln",
+    "projects": [
+      "src\\Sampo.Core\\Sampo.Core.csproj",
+      "src\\Sampo.Cli\\Sampo.Cli.csproj",
+      "src\\Sampo.Presentation\\Sampo.Presentation.csproj",
+      "src\\Sampo.Windows\\Sampo.Windows.csproj",
+      "tests\\Sampo.Core.Tests\\Sampo.Core.Tests.csproj",
+      "tests\\Sampo.Presentation.Tests\\Sampo.Presentation.Tests.csproj"
+    ]
+  }
+}

@@ -5,18 +5,58 @@ Windows wallpaper rotation: random, per monitor, from your own image folders.
 Work in progress. Step 1 is the engine (`src/Sampo.Core`): it scans folders, keeps favorites,
 exclusions and history, picks images at random and applies them per monitor through the
 Windows `IDesktopWallpaper` API. Step 2 is the scheduler, which decides when the wallpaper
-changes. The window and the tray icon come next.
+changes. Step 3 is the app: a WinUI 3 window and an icon in the notification area. The
+installer comes next.
+
+## The app
+
+`src/Sampo.Desktop` is the Windows app, in French, English and German.
+
+- **Gallery**: thumbnails of every image, with search, a filter (all, favorites, excluded,
+  recent) and a folder filter. Each image has a star (favorite) and an eye (exclude); its
+  right-click menu shows it now on every monitor or on one, or opens it in File Explorer.
+  A double click shows it on every monitor.
+- **Folders**: add or remove image folders, with or without subfolders, and folders to exclude.
+- **Monitors**: a map of the monitors with their wallpapers; per monitor, whether it changes
+  and which folders it takes images from.
+- **Rotation**: interval, random delay or on demand, pause, events, times of day, and how
+  several monitors share images (a different image each, the same image on all, or one image
+  across all), with the fit.
+- **Settings**: language, start with Windows, the settings folder.
+
+Closing the window keeps Sampo running in the notification area. Its icon's menu has *Next
+wallpaper*, *Pause* / *Resume*, *Open Sampo* and *Quit*; a left click opens the window.
+Starting Sampo a second time shows the window of the one already running. With *Start with
+Windows* on, Sampo starts at sign-in with `--tray`, straight to the notification area.
+
+```
+dotnet run --project src/Sampo.Desktop -p:Platform=x64
+```
+
+Each pull request also builds a ready-to-run copy (`Sampo-win-x64`, in the run's artifacts).
+
+The window and the tray icon read and write the same `library.json` and `settings.json` as the
+command line; do not run `sampo run` while the app runs, or both will change the wallpaper.
 
 ## Build and test
 
 Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
 
 ```
-dotnet build
+dotnet build              # on Windows: everything, the app included
 dotnet test
+dotnet test Sampo.Portable.slnf   # on Linux or macOS: all but the WinUI app
 ```
 
-The engine and its tests build on any OS; only applying a wallpaper needs Windows.
+| Project | What | Builds on |
+| --- | --- | --- |
+| `Sampo.Core` | engine, scheduler, settings | any OS |
+| `Sampo.Presentation` | view-models of the window and the tray menu, texts in FR/EN/DE | any OS |
+| `Sampo.Windows` | tray icon, start with Windows, single instance (Win32) | any OS, runs on Windows |
+| `Sampo.Desktop` | WinUI 3 window | Windows |
+| `Sampo.Cli` | command line | any OS |
+
+The logic behind the window is tested on any OS; only applying a wallpaper and the window need Windows.
 
 ## Try it on Windows
 
@@ -51,6 +91,9 @@ dotnet run --project src/Sampo.Cli -- run                        # Enter changes
   one change once the monitor layout has settled.
 - **Display**: a different image per monitor, the same image on all of them, or one image
   stretched across them.
+- **Per monitor**: a monitor can be left out of the rotation (it keeps its image), and can take
+  its images from chosen folders only (when each monitor has its own image). A monitor whose
+  folders have no usable image takes one from any folder.
 - A change by hand or by an event starts the timer again, unless `config restart-timer off`.
 - Pause stops the timer and the events; a change on demand still works.
 - A change due while the computer slept happens when it wakes.
