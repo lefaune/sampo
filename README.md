@@ -137,6 +137,9 @@ apply while it runs.
 - Files Windows cannot draw are skipped too, because Windows would paint the desktop black: Sampo reads
   the first bytes of each file, so a HEIC photo saved as `.jpg` by a phone, an empty file or a web page
   saved as an image is never sent to Windows.
+- Images that are not JPEG (PNG, TIFF, BMP, GIF, WebP) reach Windows as a JPEG sized to the screen,
+  kept in `%LOCALAPPDATA%\Sampo\wallpapers` (the last 20): Windows 11 shows a black desktop for some
+  large PNG files, 4K ones in particular.
 
 ## When something goes wrong
 

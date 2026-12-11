@@ -86,7 +86,9 @@ public partial class App : Application
         _backend = new DesktopWallpaperBackend();
         _events = new WindowsSystemEventSource();
         _controller = new SampoController(
-            new LoggingWallpaperBackend(_backend, Log),
+            new LoggingWallpaperBackend(
+                new JpegWallpaperBackend(_backend, new WicJpegConverter(), JpegWallpaperBackend.DefaultCacheFolder, Log.Write),
+                Log),
             new LibraryStore(LibraryStore.DefaultPath),
             new SettingsStore(SettingsStore.DefaultPath),
             new UiDispatcher(queue),
