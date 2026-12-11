@@ -4,7 +4,7 @@
 #
 # Needs the .NET 8 SDK. Installs Inno Setup with Chocolatey when ISCC.exe is not found.
 param(
-    [string] $Version = "1.0.0",
+    [string] $Version = "1.0.1",
     [string] $Runtime = "win-x64"
 )
 
