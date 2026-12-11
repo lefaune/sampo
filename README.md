@@ -1,12 +1,30 @@
+<p align="center"><img src="docs/icon.png" width="128" alt="Sampo icon"></p>
+
 # Sampo
 
-Windows wallpaper rotation: random, per monitor, from your own image folders.
+Windows wallpaper rotation: random, per monitor, from your own image folders. In French, English
+and German. Nothing leaves your computer.
 
-Work in progress. Step 1 is the engine (`src/Sampo.Core`): it scans folders, keeps favorites,
-exclusions and history, picks images at random and applies them per monitor through the
-Windows `IDesktopWallpaper` API. Step 2 is the scheduler, which decides when the wallpaper
-changes. Step 3 is the app: a WinUI 3 window and an icon in the notification area. The
-installer comes next.
+![Sampo's gallery](docs/screenshots/gallery-dark.png)
+
+## Install
+
+Download `Sampo-x.y.z-setup-x64.exe` from the [latest release](https://github.com/lefaune/sampo/releases/latest)
+and run it. Sampo installs for your account only, in `%LOCALAPPDATA%\Programs\Sampo`: no administrator
+rights are needed. The installer can start Sampo with Windows and add a desktop shortcut.
+
+Windows SmartScreen may warn that the installer comes from an unknown publisher, because it is not
+signed with a paid certificate: choose *More info*, then *Run anyway*.
+
+Prefer no installer? Unzip `Sampo-x.y.z-portable-x64.zip` anywhere and start `Sampo.exe`.
+
+Needs Windows 10 version 1809 or later, 64-bit.
+
+**Update**: run the new installer; it closes Sampo and keeps your settings.
+
+**Uninstall**: *Settings > Apps > Installed apps > Sampo > Uninstall*. The uninstaller closes Sampo,
+removes it from the startup apps, and asks whether to keep your settings, favorites and history
+(`%LOCALAPPDATA%\Sampo`). Your images are never touched.
 
 ## The app
 
@@ -22,7 +40,14 @@ installer comes next.
 - **Rotation**: interval, random delay or on demand, pause, events, times of day, and how
   several monitors share images (a different image each, the same image on all, or one image
   across all), with the fit.
-- **Settings**: language, start with Windows, the settings folder.
+- **Settings**: language, theme, start with Windows, the settings folder.
+
+- **Theme**: Sampo's violet, light, dark, or the same as Windows.
+
+| | |
+| --- | --- |
+| ![Monitors](docs/screenshots/monitors-dark.png) | ![Rotation](docs/screenshots/rotation-dark.png) |
+| ![Settings](docs/screenshots/settings-dark.png) | ![Gallery, light theme](docs/screenshots/gallery-light.png) |
 
 Closing the window keeps Sampo running in the notification area. Its icon's menu has *Next
 wallpaper*, *Pause* / *Resume*, *Open Sampo* and *Quit*; a left click opens the window.
@@ -33,7 +58,8 @@ Windows* on, Sampo starts at sign-in with `--tray`, straight to the notification
 dotnet run --project src/Sampo.Desktop -p:Platform=x64
 ```
 
-Each pull request also builds a ready-to-run copy (`Sampo-win-x64`, in the run's artifacts).
+Each pull request also builds the installer and checks it on Windows: it installs Sampo, starts it,
+takes the screenshots above, and uninstalls it (`Sampo-setup` and `screenshots` in the run's artifacts).
 
 The window and the tray icon read and write the same `library.json` and `settings.json` as the
 command line; do not run `sampo run` while the app runs, or both will change the wallpaper.
@@ -84,7 +110,7 @@ dotnet run --project src/Sampo.Cli -- run                        # Enter changes
 
 - **Interval**: a fixed delay, from 10 seconds to 7 days.
 - **Random**: a new random delay between a minimum and a maximum after each change.
-- **On demand**: no timer; changes come from the hotkey and the tray icon (step 3), the command
+- **On demand**: no timer; changes come from the hotkey and the tray icon, the command
   line, and the events below.
 - **Events**: logon (Sampo starting with the session counts), unlock, a monitor plugged, unplugged
   or resized, waking from sleep, and chosen times of day. Events wait 3 seconds, so a burst gives
@@ -108,6 +134,20 @@ apply while it runs.
   whole folder goes by before anything repeats.
 - Favorites come up three times as often as other images.
 - Excluded files and folders are never picked; files deleted since the last scan are skipped.
+
+## Build the installer
+
+On Windows, with the .NET 8 SDK (Inno Setup is installed with Chocolatey if missing):
+
+```
+pwsh build/package.ps1 -Version 1.0.0     # artifacts\Sampo-1.0.0-setup-x64.exe and the portable zip
+```
+
+The installer script is `installer/Sampo.iss`. The icons, the installer pictures and the sample
+wallpapers of the screenshots are drawn by `tools/art/sampo_art.py` (Python with Pillow).
+
+To publish a release, push a tag: `git tag v1.0.0 && git push origin v1.0.0`. The `Release` workflow
+tests, builds, checks the installer on Windows and publishes the release with both files.
 
 ## License
 
