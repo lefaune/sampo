@@ -182,6 +182,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ProblemKind.RotationFailed => Text.Format(Text.ProblemRotationFailed, problem.Detail ?? string.Empty),
         ProblemKind.LoadFailed => Text.Format(Text.ProblemLoadFailed, problem.Detail ?? string.Empty),
         ProblemKind.SaveFailed => Text.Format(Text.ProblemSaveFailed, problem.Detail ?? string.Empty),
+        ProblemKind.ImageUnusable => Text.Format(Text.ProblemImageUnusable, problem.Detail ?? string.Empty),
         _ => Text.Format(Text.ProblemImageMissing, problem.Detail ?? string.Empty),
     });
 

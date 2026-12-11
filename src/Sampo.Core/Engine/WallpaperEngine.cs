@@ -51,12 +51,17 @@ public sealed class WallpaperEngine
     /// <summary>Monitor id used in history when one image covers every monitor.</summary>
     public const string AllMonitors = "*";
 
-    private const int MaxMissingRetries = 5;
+    /// <summary>How many times a pick is redrawn when it lands on files that are gone or are not usable images.</summary>
+    private const int MaxMissingRetries = 20;
 
     private readonly IWallpaperBackend _backend;
     private readonly WallpaperPicker _picker;
     private readonly TimeProvider _time;
-    private readonly Func<string, bool> _fileExists;
+    private readonly Func<string, bool> _isUsable;
+    private readonly Action<string>? _log;
+
+    // Files found unusable this session (deleted, or not an image Windows can draw): not picked again.
+    private readonly HashSet<string> _unusable = new(PathComparer.Instance);
 
     public WallpaperEngine(
         IWallpaperBackend backend,
@@ -64,14 +69,16 @@ public sealed class WallpaperEngine
         WallpaperPicker? picker = null,
         EngineOptions? options = null,
         TimeProvider? time = null,
-        Func<string, bool>? fileExists = null)
+        Func<string, bool>? isUsable = null,
+        Action<string>? log = null)
     {
         _backend = backend;
         Library = library;
         _picker = picker ?? new WallpaperPicker();
         Options = options ?? new EngineOptions();
         _time = time ?? TimeProvider.System;
-        _fileExists = fileExists ?? File.Exists;
+        _isUsable = isUsable ?? ImageFile.IsUsableWallpaper;
+        _log = log;
     }
 
     public WallpaperLibrary Library { get; }
@@ -164,9 +171,12 @@ public sealed class WallpaperEngine
     /// <summary>Shows a chosen image (from the UI or the history), on one monitor or on all.</summary>
     public WallpaperAssignment Show(string imagePath, string? monitorId = null)
     {
-        if (!_fileExists(imagePath))
+        if (!_isUsable(imagePath))
         {
-            throw new FileNotFoundException("The image no longer exists.", imagePath);
+            _log?.Invoke($"Not shown, not a usable image: {imagePath}");
+            throw File.Exists(imagePath)
+                ? new UnusableImageException(imagePath)
+                : new FileNotFoundException("The image no longer exists.", imagePath);
         }
 
         var span = Options.Mode == MultiMonitorMode.Span;
@@ -202,10 +212,9 @@ public sealed class WallpaperEngine
 
     private IReadOnlyList<string> PickExisting(int count, IReadOnlySet<string>? avoid = null, Func<string, bool>? accepts = null)
     {
-        var missing = new HashSet<string>(PathComparer.Instance);
         for (var attempt = 0; attempt <= MaxMissingRetries; attempt++)
         {
-            var candidates = Library.GetCandidates().Where(c => !missing.Contains(c) && (accepts is null || accepts(c))).ToList();
+            var candidates = Library.GetCandidates().Where(c => !_unusable.Contains(c) && (accepts is null || accepts(c))).ToList();
             if (avoid is { Count: > 0 })
             {
                 var filtered = candidates.Where(c => !avoid.Contains(c)).ToList();
@@ -216,17 +225,25 @@ public sealed class WallpaperEngine
             }
 
             var picked = _picker.Pick(candidates, count, Library.IsFavorite, Library.RecentImages(_picker.Options.AvoidRecentCount));
-            var gone = picked.Where(p => !_fileExists(p)).ToList();
+            var gone = picked.Where(p => !_isUsable(p)).ToList();
             if (gone.Count == 0)
             {
                 return picked;
             }
 
-            missing.UnionWith(gone);
+            foreach (var path in gone)
+            {
+                _log?.Invoke($"Skipped, missing or not an image Windows can draw: {path}");
+            }
+
+            _unusable.UnionWith(gone);
         }
 
         return Array.Empty<string>();
     }
+
+    /// <summary>Forgets the files found unusable, after a new scan: they may have been fixed or replaced.</summary>
+    public void ForgetUnusable() => _unusable.Clear();
 
     private WallpaperAssignment Apply(string monitorId, string imagePath)
     {
@@ -234,4 +251,16 @@ public sealed class WallpaperEngine
         Library.AddToHistory(new HistoryEntry(imagePath, monitorId, _time.GetUtcNow()));
         return new WallpaperAssignment(monitorId, PathComparer.Normalize(imagePath));
     }
+}
+
+/// <summary>The file exists but is not an image Windows can draw as wallpaper (for example a HEIC photo named .jpg).</summary>
+public sealed class UnusableImageException : Exception
+{
+    public UnusableImageException(string path)
+        : base($"Not an image Windows can show as wallpaper: {path}")
+    {
+        Path = path;
+    }
+
+    public string Path { get; }
 }

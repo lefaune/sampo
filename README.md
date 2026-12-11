@@ -134,6 +134,18 @@ apply while it runs.
   whole folder goes by before anything repeats.
 - Favorites come up three times as often as other images.
 - Excluded files and folders are never picked; files deleted since the last scan are skipped.
+- Files Windows cannot draw are skipped too, because Windows would paint the desktop black: Sampo reads
+  the first bytes of each file, so a HEIC photo saved as `.jpg` by a phone, an empty file or a web page
+  saved as an image is never sent to Windows.
+- Images that are not JPEG (PNG, TIFF, BMP, GIF, WebP) reach Windows as a JPEG sized to the screen,
+  kept in `%LOCALAPPDATA%\Sampo\wallpapers` (the last 20): Windows 11 shows a black desktop for some
+  large PNG files, 4K ones in particular.
+
+## When something goes wrong
+
+Sampo writes each wallpaper change, each skipped file and each thumbnail it could not load to
+`%LOCALAPPDATA%\Sampo\sampo.log` (at most 512 KB, the previous part in `sampo.old.log`).
+An unexpected error is written to `crash.log` in the same folder. Join both to a bug report.
 
 ## Build the installer
 

@@ -110,6 +110,27 @@ Shoot "monitors" "dark"
 Shoot "rotation" "dark"
 Shoot "settings" "dark"
 
+# 4b. A 4K PNG (the case of a black desktop on Windows 11) reaches Windows as a JPEG sized to the screen.
+$pngFolder = Join-Path $env:TEMP "sampo-png"
+New-Item -ItemType Directory -Force $pngFolder | Out-Null
+$png = Join-Path $pngFolder "render-4k.png"
+python -c "from PIL import Image; n = Image.effect_noise((3840, 2160), 60); Image.merge('RGBA', (n, n.rotate(180), n.transpose(0), Image.new('L', n.size, 255))).save(r'$png')"
+dotnet run --project (Join-Path $root "src\Sampo.Cli") --configuration Release -- remove $samples
+dotnet run --project (Join-Path $root "src\Sampo.Cli") --configuration Release -- add $pngFolder
+$process = Start-Process $exe -ArgumentList "--tray" -PassThru
+Start-Sleep -Seconds 15  # scan, then the change at logon after a few seconds
+$converted = @(Get-ChildItem (Join-Path $data "wallpapers") -Filter *.jpg -ErrorAction SilentlyContinue)
+Get-Content (Join-Path $data "sampo.log") -ErrorAction SilentlyContinue | Write-Host
+Check ($converted.Count -eq 1) "the PNG was converted to one JPEG"
+Add-Type -AssemblyName System.Drawing
+$jpeg = [System.Drawing.Image]::FromFile($converted[0].FullName)
+Write-Host "converted: $($jpeg.Width) x $($jpeg.Height), $($converted[0].Length) bytes"
+Check ($jpeg.RawFormat.Equals([System.Drawing.Imaging.ImageFormat]::Jpeg)) "the converted file is a JPEG"
+Check ($jpeg.Width -le 3840 -and $jpeg.Width -ge 1 -and $jpeg.Height -ge 1) "the JPEG is no larger than the PNG"
+$jpeg.Dispose()
+$quit = Start-Process $exe -ArgumentList "--quit" -Wait -PassThru
+Check ($process.WaitForExit(15000)) "Sampo quits after the PNG test"
+
 # 5. A second launch shows the first one instead of starting another.
 $first = Start-Process $exe -PassThru
 Start-Sleep -Seconds 8

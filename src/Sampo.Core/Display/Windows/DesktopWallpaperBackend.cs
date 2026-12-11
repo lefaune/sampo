@@ -42,7 +42,21 @@ public sealed class DesktopWallpaperBackend : IWallpaperBackend, IDisposable
         return result;
     }
 
-    public void SetWallpaper(string? monitorId, string imagePath) => Com.SetWallpaper(monitorId, Path.GetFullPath(imagePath));
+    public void SetWallpaper(string? monitorId, string imagePath)
+    {
+        // With the desktop background turned off, Windows paints only the background color (black by default),
+        // whatever image is set: turn it back on first.
+        try
+        {
+            Com.Enable(true);
+        }
+        catch (COMException)
+        {
+            // Older shells may refuse; setting the image still works there.
+        }
+
+        Com.SetWallpaper(monitorId, Path.GetFullPath(imagePath));
+    }
 
     public string? GetWallpaper(string monitorId)
     {

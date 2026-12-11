@@ -86,6 +86,21 @@ public class ControllerTests
     }
 
     [Fact]
+    public async Task Showing_a_file_Windows_cannot_draw_is_refused_with_a_message_instead_of_a_black_desktop()
+    {
+        using var h = new Harness();
+        h.IsUsable = ImageFile.IsUsableWallpaper;
+        await h.StartAsync();
+        var heic = Path.Combine(Path.GetDirectoryName(h.SettingsPath)!, "phone.jpg");
+        File.WriteAllBytes(heic, new byte[] { 0, 0, 0, 24, (byte)'f', (byte)'t', (byte)'y', (byte)'p', (byte)'h', (byte)'e', (byte)'i', (byte)'c', 0, 0, 0, 0 });
+
+        h.Controller.Show(heic);
+
+        Assert.Empty(h.Backend.Shown);
+        Assert.Equal(h.Main.Text.Format(h.Main.Text.ProblemImageUnusable, heic), h.Main.ProblemMessage);
+    }
+
+    [Fact]
     public async Task A_broken_settings_file_gives_defaults_and_a_message()
     {
         using var h = new Harness();
