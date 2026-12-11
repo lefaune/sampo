@@ -41,7 +41,7 @@ internal sealed class WicJpegConverter : IJpegConverter
         using var output = jpeg.AsRandomAccessStream();
         var options = new BitmapPropertySet
         {
-            { "ImageQuality", new BitmapTypedValue(Quality, Windows.Foundation.PropertyType.Single) },
+            { "ImageQuality", new BitmapTypedValue(Quality, global::Windows.Foundation.PropertyType.Single) },
         };
         var encoder = await BitmapEncoder.CreateAsync(BitmapEncoder.JpegEncoderId, output, options);
         encoder.SetPixelData(BitmapPixelFormat.Bgra8, BitmapAlphaMode.Ignore, outWidth, outHeight, 96, 96, pixels.DetachPixelData());
