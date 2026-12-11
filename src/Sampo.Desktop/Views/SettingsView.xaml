@@ -15,6 +15,11 @@
                         Header="{x:Bind ViewModel.Text.LanguageLabel, Mode=OneWay}"
                         ItemsSource="{x:Bind ViewModel.Preferences.LanguageNames, Mode=OneWay}"
                         SelectedIndex="{x:Bind ViewModel.Preferences.LanguageIndex, Mode=TwoWay}" />
+                    <ComboBox
+                        MinWidth="220"
+                        Header="{x:Bind ViewModel.Text.ThemeLabel, Mode=OneWay}"
+                        ItemsSource="{x:Bind ViewModel.Preferences.ThemeNames, Mode=OneWay}"
+                        SelectedIndex="{x:Bind ViewModel.Preferences.ThemeIndex, Mode=TwoWay}" />
                     <StackPanel>
                         <ToggleSwitch Header="{x:Bind ViewModel.Text.StartWithWindows, Mode=OneWay}" IsOn="{x:Bind ViewModel.Preferences.StartWithWindows, Mode=TwoWay}" />
                         <TextBlock Text="{x:Bind ViewModel.Text.StartWithWindowsHint, Mode=OneWay}" Style="{StaticResource HintStyle}" />

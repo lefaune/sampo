@@ -25,17 +25,34 @@ jobs:
       - run: dotnet build ${{ matrix.solution }} --configuration Release
       - run: dotnet test ${{ matrix.solution }} --configuration Release --no-build
 
-  app:
-    # A ready-to-run copy of the app to try, until the installer of step 4.
+  package:
+    # The installer and the portable zip, then a real install, start, screenshots and uninstall on Windows.
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: 8.0.x
-      - run: dotnet publish src/Sampo.Desktop/Sampo.Desktop.csproj --configuration Release -p:Platform=x64 -p:RuntimeIdentifier=win-x64 -p:SelfContained=true --output publish
-      - uses: actions/upload-artifact@v4
+      - uses: actions/setup-python@v5
         with:
-          name: Sampo-win-x64
-          path: publish
+          python-version: "3.12"
+      - name: Build the installer
+        shell: pwsh
+        run: ./build/package.ps1 -Version 1.0.0
+      - name: Install, run and uninstall
+        shell: pwsh
+        run: ./build/smoke-test.ps1 -Installer (Get-Item artifacts/Sampo-*-setup-x64.exe).FullName -Screenshots artifacts/screenshots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Sampo-setup
+          path: |
+            artifacts/*.exe
+            artifacts/*.zip
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshots
+          path: artifacts/screenshots
           retention-days: 14

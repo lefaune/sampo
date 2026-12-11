@@ -54,4 +54,24 @@ public class PreferencesTests
 
         Assert.Equal((2, 1), (shown, quit));
     }
+
+    [Fact]
+    public async Task Theme_is_saved_and_announced()
+    {
+        using var h = new Harness();
+        await h.StartAsync();
+        var announced = 0;
+        h.Main.PropertyChanged += (_, e) => announced += e.PropertyName == nameof(h.Main.Theme) ? 1 : 0;
+
+        Assert.Equal(0, h.Main.Preferences.ThemeIndex);
+        Assert.Equal(3, h.Main.Preferences.ThemeNames.Count);
+        h.Main.Preferences.ThemeIndex = 2;
+
+        Assert.Equal("dark", h.Main.Theme);
+        Assert.Equal("dark", h.ReadSettingsFile().Ui.Theme);
+        Assert.True(announced > 0);
+
+        h.Main.Preferences.ThemeIndex = 0;
+        Assert.Equal(string.Empty, h.Main.Theme);
+    }
 }

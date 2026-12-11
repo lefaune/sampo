@@ -82,6 +82,11 @@ public sealed class UiSettings
 
     /// <summary>"fr", "en" or "de"; empty follows the Windows display language.</summary>
     public string Language { get; set; } = string.Empty;
+
+    public static readonly IReadOnlyList<string> Themes = new[] { "light", "dark" };
+
+    /// <summary>"light" or "dark"; empty follows the Windows app mode.</summary>
+    public string Theme { get; set; } = string.Empty;
 }
 
 /// <summary>Everything the user sets, saved in settings.json.</summary>
@@ -168,6 +173,12 @@ public sealed class SampoSettings
         if (!UiSettings.Languages.Contains(Ui.Language))
         {
             Ui.Language = string.Empty;
+        }
+
+        Ui.Theme = (Ui.Theme ?? string.Empty).Trim().ToLowerInvariant();
+        if (!UiSettings.Themes.Contains(Ui.Theme))
+        {
+            Ui.Theme = string.Empty;
         }
 
         return this;

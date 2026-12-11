@@ -119,4 +119,16 @@ public class SettingsStoreTests
         Assert.Equal(MultiMonitorMode.SameOnAll, options.Mode);
         Assert.Equal(WallpaperFit.Center, options.Fit);
     }
+
+    [Theory]
+    [InlineData("dark", "dark")]
+    [InlineData(" Light ", "light")]
+    [InlineData("purple", "")]
+    public void Unknown_themes_follow_windows(string written, string expected)
+    {
+        using var dir = new TempDir();
+        var file = Path.Combine(dir.Path, "settings.json");
+        File.WriteAllText(file, $$"""{ "ui": { "theme": "{{written}}" } }""");
+        Assert.Equal(expected, new SettingsStore(file).Load().Ui.Theme);
+    }
 }

@@ -82,6 +82,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>After the language changed, for texts the window sets in code (tray menu, window title).</summary>
     public event EventHandler? LanguageChanged;
 
+    /// <summary>"light", "dark", or empty to follow Windows.</summary>
+    public string Theme => _controller.Settings.Ui.Theme;
+
     public bool IsPaused => _controller.IsPaused;
 
     public bool IsScanning => _controller.IsScanning;
@@ -189,6 +192,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Monitors.OnModeChanged();
         Gallery.RefreshOnScreen();
         Preferences.RefreshTexts();
+        OnPropertyChanged(nameof(Theme));
         OnStatusChanged();
     }
 

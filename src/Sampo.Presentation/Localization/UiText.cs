@@ -261,6 +261,14 @@ public sealed class UiText : ObservableObject
 
     public string LanguageSystem => Get();
 
+    public string ThemeLabel => Get();
+
+    public string ThemeSystem => Get();
+
+    public string ThemeLight => Get();
+
+    public string ThemeDark => Get();
+
     public string StartWithWindows => Get();
 
     public string StartWithWindowsHint => Get();

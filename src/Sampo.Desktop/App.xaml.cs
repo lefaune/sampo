@@ -16,6 +16,7 @@ namespace Sampo.Desktop;
 /// <summary>
 /// Starts Sampo: one instance per session, the controller, the tray icon, and the window (hidden when started with --tray).
 /// Closing the window keeps Sampo in the notification area; Quit in the tray menu ends it.
+/// Arguments: --tray (no window), --quit (ends the running Sampo, for the installer), --page NAME (first page shown).
 /// </summary>
 public partial class App : Application
 {
@@ -36,8 +37,17 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var arguments = Environment.GetCommandLineArgs();
+        if (arguments.Contains(SingleInstance.QuitArgument, StringComparer.OrdinalIgnoreCase))
+        {
+            // The installer and the uninstaller close the running Sampo before they touch its files.
+            SingleInstance.RequestQuit("Sampo", TimeSpan.FromSeconds(10));
+            Exit();
+            return;
+        }
+
         var queue = DispatcherQueue.GetForCurrentThread();
-        _instance = SingleInstance.TryStart("Sampo", () => queue.TryEnqueue(ShowWindow));
+        _instance = SingleInstance.TryStart("Sampo", () => queue.TryEnqueue(ShowWindow), () => queue.TryEnqueue(Quit));
         if (_instance is null)
         {
             // Another Sampo runs and has been asked to show its window.
@@ -78,9 +88,9 @@ public partial class App : Application
         _viewModel.ShowWindowRequested += (_, _) => ShowWindow();
         _viewModel.QuitRequested += (_, _) => Quit();
 
-        _window = new MainWindow(_viewModel);
+        _window = new MainWindow(_viewModel, ArgumentAfter(arguments, "--page"));
 
-        _tray = new TrayIcon(AssetPath("AppIcon.ico"), _viewModel.TrayToolTip)
+        _tray = new TrayIcon(AssetPath("TrayIcon.ico"), _viewModel.TrayToolTip)
         {
             MenuFactory = () => new[]
             {
@@ -95,10 +105,16 @@ public partial class App : Application
         _tray.Activated += (_, _) => ShowWindow();
         _viewModel.PropertyChanged += OnViewModelChanged;
 
-        if (!Environment.GetCommandLineArgs().Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase))
+        if (!arguments.Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase))
         {
             ShowWindow();
         }
+    }
+
+    private static string? ArgumentAfter(string[] arguments, string name)
+    {
+        var index = Array.FindIndex(arguments, a => string.Equals(a, name, StringComparison.OrdinalIgnoreCase));
+        return index >= 0 && index + 1 < arguments.Length ? arguments[index + 1] : null;
     }
 
     private static string Version() =>
@@ -118,6 +134,11 @@ public partial class App : Application
 
     private void Quit()
     {
+        if (_instance is null)
+        {
+            return;
+        }
+
         _tray?.Dispose();
         _tray = null;
         _window?.CloseForGood();
@@ -125,7 +146,8 @@ public partial class App : Application
         _controller?.Dispose();
         _events?.Dispose();
         _backend?.Dispose();
-        _instance?.Dispose();
+        _instance.Dispose();
+        _instance = null;
         Exit();
     }
 }
