@@ -1,0 +1,44 @@
+name: Release
+
+# Pushing a tag such as v1.0.0 builds the installer and the portable zip, checks them on Windows,
+# and publishes them as a GitHub release.
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test
+        run: dotnet test Sampo.sln --configuration Release
+      - name: Build the installer
+        shell: pwsh
+        run: ./build/package.ps1 -Version $env:GITHUB_REF_NAME.TrimStart("v")
+      - name: Install, run and uninstall
+        shell: pwsh
+        run: ./build/smoke-test.ps1 -Installer (Get-Item artifacts/Sampo-*-setup-x64.exe).FullName -Screenshots artifacts/screenshots
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = $env:GITHUB_REF_NAME.TrimStart("v")
+          $notes = @"
+          **Install**: download ``Sampo-$version-setup-x64.exe`` and run it. No administrator rights needed; Sampo installs for your account only.
+          **Portable**: unzip ``Sampo-$version-portable-x64.zip`` anywhere and start ``Sampo.exe``.
+          **Uninstall**: Settings > Apps > Installed apps > Sampo. Your images are never touched.
+
+          Windows 10 (1809) or later, 64-bit (x64).
+          "@
+          gh release create $env:GITHUB_REF_NAME (Get-Item artifacts/*.exe, artifacts/*.zip) --title "Sampo $version" --notes $notes --generate-notes

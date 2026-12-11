@@ -9,6 +9,18 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
+            <!--
+                Sampo's own accent, the dusk violet of its icon, in place of the Windows accent colour.
+                Light theme controls use Dark1 (white text on it), dark theme controls use Light2 (black text on it).
+            -->
+            <Color x:Key="SystemAccentColor">#8350C4</Color>
+            <Color x:Key="SystemAccentColorLight1">#9A6CD6</Color>
+            <Color x:Key="SystemAccentColorLight2">#B48DE3</Color>
+            <Color x:Key="SystemAccentColorLight3">#CFB4EF</Color>
+            <Color x:Key="SystemAccentColorDark1">#6B3DAA</Color>
+            <Color x:Key="SystemAccentColorDark2">#54308A</Color>
+            <Color x:Key="SystemAccentColorDark3">#3D2366</Color>
+
             <!-- A rounded card on the Mica background, used by every page. -->
             <Style x:Key="CardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />

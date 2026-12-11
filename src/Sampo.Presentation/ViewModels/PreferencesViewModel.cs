@@ -6,7 +6,7 @@ using Sampo.Presentation.Services;
 
 namespace Sampo.Presentation.ViewModels;
 
-/// <summary>Language, start with Windows, and about.</summary>
+/// <summary>Language, theme, start with Windows, and about.</summary>
 public sealed class PreferencesViewModel : ObservableObject
 {
     /// <summary>Language names are written in their own language, so anyone can find theirs.</summary>
@@ -42,6 +42,23 @@ public sealed class PreferencesViewModel : ObservableObject
             }
 
             _controller.UpdateSettings(s => s.Ui.Language = value == 0 ? string.Empty : UiSettings.Languages[value - 1]);
+        }
+    }
+
+    /// <summary>"Same as Windows", then the themes in <see cref="UiSettings.Themes"/> order.</summary>
+    public IReadOnlyList<string> ThemeNames => new[] { Text.ThemeSystem, Text.ThemeLight, Text.ThemeDark };
+
+    public int ThemeIndex
+    {
+        get => UiSettings.Themes.ToList().IndexOf(_controller.Settings.Ui.Theme) + 1;
+        set
+        {
+            if (value < 0 || value > UiSettings.Themes.Count || value == ThemeIndex)
+            {
+                return;
+            }
+
+            _controller.UpdateSettings(s => s.Ui.Theme = value == 0 ? string.Empty : UiSettings.Themes[value - 1]);
         }
     }
 

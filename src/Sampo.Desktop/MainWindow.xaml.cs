@@ -14,7 +14,7 @@ public sealed partial class MainWindow : Window
     private readonly Dictionary<string, UIElement> _pages = new();
     private bool _closingForGood;
 
-    public MainWindow(MainViewModel viewModel)
+    public MainWindow(MainViewModel viewModel, string? firstPage = null)
     {
         ViewModel = viewModel;
         InitializeComponent();
@@ -34,7 +34,19 @@ public sealed partial class MainWindow : Window
             presenter.PreferredMinimumHeight = (int)(560 * scale);
         }
 
-        Nav.SelectedItem = Nav.MenuItems[0];
+        ApplyTheme();
+        ViewModel.PropertyChanged += (_, e) =>
+        {
+            if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName == nameof(MainViewModel.Theme))
+            {
+                ApplyTheme();
+            }
+        };
+
+        Nav.SelectedItem = Nav.MenuItems.Concat(Nav.FooterMenuItems)
+            .OfType<NavigationViewItem>()
+            .FirstOrDefault(i => string.Equals(i.Tag as string, firstPage, StringComparison.OrdinalIgnoreCase))
+            ?? Nav.MenuItems[0];
     }
 
     public MainViewModel ViewModel { get; }
@@ -58,6 +70,19 @@ public sealed partial class MainWindow : Window
     {
         _closingForGood = true;
         Close();
+    }
+
+    /// <summary>Light, dark, or as Windows: the content and the title bar buttons follow the choice.</summary>
+    private void ApplyTheme()
+    {
+        var (element, titleBar) = ViewModel.Theme switch
+        {
+            "light" => (ElementTheme.Light, TitleBarTheme.Light),
+            "dark" => (ElementTheme.Dark, TitleBarTheme.Dark),
+            _ => (ElementTheme.Default, TitleBarTheme.UseDefaultAppMode),
+        };
+        Root.RequestedTheme = element;
+        AppWindow.TitleBar.PreferredTheme = titleBar;
     }
 
     [DllImport("user32.dll")]
