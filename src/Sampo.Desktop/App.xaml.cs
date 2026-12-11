@@ -2,6 +2,8 @@ using System.ComponentModel;
 using System.Reflection;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Sampo.Core.Diagnostics;
+using Sampo.Core.Display;
 using Sampo.Core.Display.Windows;
 using Sampo.Core.Persistence;
 using Sampo.Core.Scheduling.Windows;
@@ -52,6 +54,9 @@ public partial class App : Application
         }
     }
 
+    /// <summary>%LOCALAPPDATA%\Sampo\sampo.log: wallpaper changes, skipped files and thumbnail errors.</summary>
+    public static DiagnosticLog Log { get; } = new(DiagnosticLog.DefaultPath);
+
     public static string AssetPath(string name) => Path.Combine(AppContext.BaseDirectory, "Assets", name);
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
@@ -77,14 +82,16 @@ public partial class App : Application
         // The tray icon keeps Sampo alive with no window open.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
 
+        Log.Write($"Sampo {Version()} started on {Environment.OSVersion.VersionString}");
         _backend = new DesktopWallpaperBackend();
         _events = new WindowsSystemEventSource();
         _controller = new SampoController(
-            _backend,
+            new LoggingWallpaperBackend(_backend, Log),
             new LibraryStore(LibraryStore.DefaultPath),
             new SettingsStore(SettingsStore.DefaultPath),
             new UiDispatcher(queue),
-            _events);
+            _events,
+            log: Log.Write);
 
         var startup = new StartupRegistration(Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Sampo.exe"));
         try

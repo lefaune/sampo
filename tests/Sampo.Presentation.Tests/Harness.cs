@@ -171,7 +171,7 @@ internal sealed class Harness : IDisposable
             events: Events,
             time: Time,
             picker: new WallpaperPicker(new Random(7)),
-            fileExists: _ => true,
+            isUsable: IsUsable,
             scan: Scan);
         Controller.Start();
         await Controller.Startup;
@@ -179,6 +179,9 @@ internal sealed class Harness : IDisposable
         Main.Load();
         return this;
     }
+
+    /// <summary>Whether a file can become a wallpaper. Every virtual path can, unless a test says otherwise.</summary>
+    public Func<string, bool> IsUsable { get; set; } = _ => true;
 
     public SampoSettings ReadSettingsFile() => new SettingsStore(SettingsPath).Load();
 

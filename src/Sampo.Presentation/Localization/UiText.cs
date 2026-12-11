@@ -295,5 +295,7 @@ public sealed class UiText : ObservableObject
 
     public string ProblemImageMissing => Get();
 
+    public string ProblemImageUnusable => Get();
+
     public string ProblemStartup => Get();
 }

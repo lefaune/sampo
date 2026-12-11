@@ -43,7 +43,7 @@ public class MonitorSettingsTests
         var backend = new Backend(monitors);
         var library = new WallpaperLibrary();
         library.SetImages(Gallery(10, "landscape").Concat(Gallery(10, "portrait")));
-        var engine = new WallpaperEngine(backend, library, new WallpaperPicker(new Random(seed)), settings.ToEngineOptions(), fileExists: _ => true);
+        var engine = new WallpaperEngine(backend, library, new WallpaperPicker(new Random(seed)), settings.ToEngineOptions(), isUsable: _ => true);
         return (engine, backend);
     }
 

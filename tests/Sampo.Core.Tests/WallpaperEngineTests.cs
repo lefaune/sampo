@@ -53,7 +53,7 @@ public class WallpaperEngineTests
             library,
             new WallpaperPicker(new Random(seed)),
             new EngineOptions { Mode = mode, Fit = WallpaperFit.Fit },
-            fileExists: exists ?? (_ => true));
+            isUsable: exists ?? (_ => true));
         return (engine, backend, library);
     }
 
@@ -171,5 +171,57 @@ public class WallpaperEngineTests
     {
         var (engine, _, _) = Create(monitors: 1, images: 1, exists: _ => false);
         Assert.Throws<FileNotFoundException>(() => engine.Show(P("gone.jpg")));
+    }
+
+    [Fact]
+    public void Files_Windows_cannot_draw_are_never_sent_and_are_logged()
+    {
+        using var dir = new TempDir();
+        var good = Path.Combine(dir.Path, "good.jpg");
+        File.WriteAllBytes(good, new byte[] { 0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10 });
+        var heic = Path.Combine(dir.Path, "phone.jpg");
+        File.WriteAllBytes(heic, new byte[] { 0, 0, 0, 0x18 }.Concat("ftypheic\0\0\0\0"u8.ToArray()).ToArray());
+        var empty = Path.Combine(dir.Path, "empty.png");
+        File.WriteAllBytes(empty, Array.Empty<byte>());
+
+        var backend = new FakeBackend(1);
+        var library = new WallpaperLibrary();
+        library.SetImages(new[] { good, heic, empty }.Select(PathComparer.Normalize).ToList());
+        var log = new List<string>();
+        var engine = new WallpaperEngine(backend, library, new WallpaperPicker(new Random(3)), log: log.Add);
+
+        for (var i = 0; i < 10; i++)
+        {
+            engine.Next();
+        }
+
+        Assert.All(backend.Calls, c => Assert.Equal(PathComparer.Normalize(good), c.Image));
+        Assert.Equal(10, backend.Calls.Count);
+        Assert.Equal(2, log.Count);
+        Assert.Throws<UnusableImageException>(() => engine.Show(heic));
+    }
+
+    [Fact]
+    public void A_file_found_unusable_is_tried_again_after_a_rescan()
+    {
+        var images = Gallery(2);
+        var broken = new HashSet<string>(PathComparer.Instance) { images[0] };
+        var (engine, backend, _) = Create(monitors: 1, images: 2, exists: p => !broken.Contains(p));
+        for (var i = 0; i < 5; i++)
+        {
+            engine.Next();
+        }
+
+        Assert.All(backend.Calls, c => Assert.Equal(images[1], c.Image));
+
+        broken.Clear();
+        engine.ForgetUnusable();
+        backend.Calls.Clear();
+        for (var i = 0; i < 20; i++)
+        {
+            engine.Next();
+        }
+
+        Assert.Contains(backend.Calls, c => c.Image == images[0]);
     }
 }

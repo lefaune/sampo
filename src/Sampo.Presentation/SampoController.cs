@@ -27,6 +27,9 @@ public enum ProblemKind
 
     /// <summary>The image chosen in the gallery is gone.</summary>
     ImageMissing,
+
+    /// <summary>The image chosen in the gallery is not one Windows can draw (it would paint the desktop black).</summary>
+    ImageUnusable,
 }
 
 public sealed record Problem(ProblemKind Kind, string? Detail = null);
@@ -62,8 +65,9 @@ public sealed class SampoController : IDisposable
         ISystemEventSource? events = null,
         TimeProvider? time = null,
         WallpaperPicker? picker = null,
-        Func<string, bool>? fileExists = null,
-        Func<IReadOnlyList<ImageSource>, CancellationToken, IReadOnlyList<string>>? scan = null)
+        Func<string, bool>? isUsable = null,
+        Func<IReadOnlyList<ImageSource>, CancellationToken, IReadOnlyList<string>>? scan = null,
+        Action<string>? log = null)
     {
         _backend = backend;
         _libraryStore = libraryStore;
@@ -74,7 +78,7 @@ public sealed class SampoController : IDisposable
         _scan = scan ?? ((sources, token) => ImageScanner.Scan(sources, token));
         Library = new WallpaperLibrary();
         Settings = new SampoSettings();
-        Engine = new WallpaperEngine(backend, Library, picker, Settings.ToEngineOptions(), _time, fileExists);
+        Engine = new WallpaperEngine(backend, Library, picker, Settings.ToEngineOptions(), _time, isUsable, log);
         Scheduler = new RotationScheduler(OnScheduledRotation, Settings, _time, events);
         Scheduler.ScheduleChanged += (_, _) => _dispatcher.Run(() => ScheduleChanged?.Invoke(this, EventArgs.Empty));
     }
@@ -190,6 +194,7 @@ public sealed class SampoController : IDisposable
                 if (scan.IsCompletedSuccessfully)
                 {
                     Library.SetImages(scan.Result);
+                    Engine.ForgetUnusable();
                     _lastScan = _time.GetUtcNow();
                     HasScanned = true;
                     ImagesChanged?.Invoke(this, EventArgs.Empty);
@@ -250,6 +255,10 @@ public sealed class SampoController : IDisposable
         catch (FileNotFoundException)
         {
             Report(ProblemKind.ImageMissing, imagePath);
+        }
+        catch (UnusableImageException)
+        {
+            Report(ProblemKind.ImageUnusable, imagePath);
         }
     });
 

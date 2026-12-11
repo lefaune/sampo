@@ -134,6 +134,7 @@ internal static class Translations
         ["ProblemRotationFailed"] = new[] { "Windows n'a pas pu changer le fond d'écran : {0}", "Windows could not change the wallpaper: {0}", "Windows konnte das Hintergrundbild nicht ändern: {0}" },
         ["ProblemLoadFailed"] = new[] { "Fichier illisible, valeurs par défaut utilisées : {0}", "File could not be read, defaults are used: {0}", "Datei nicht lesbar, Standardwerte werden verwendet: {0}" },
         ["ProblemSaveFailed"] = new[] { "Enregistrement impossible : {0}", "Could not save: {0}", "Speichern nicht möglich: {0}" },
+        ["ProblemImageUnusable"] = new[] { "Windows ne sait pas afficher ce fichier en fond d'écran (format non pris en charge ou fichier abîmé) : {0}", "Windows cannot show this file as a wallpaper (unsupported format or damaged file): {0}", "Windows kann diese Datei nicht als Hintergrund anzeigen (nicht unterstütztes Format oder beschädigte Datei): {0}" },
         ["ProblemImageMissing"] = new[] { "Cette image n'existe plus : {0}", "This image no longer exists: {0}", "Dieses Bild existiert nicht mehr: {0}" },
         ["ProblemStartup"] = new[] { "Impossible de modifier le démarrage avec Windows : {0}", "Could not change starting with Windows: {0}", "Start mit Windows konnte nicht geändert werden: {0}" },
     };
