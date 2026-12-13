@@ -16,7 +16,7 @@ using Sampo.Windows;
 namespace Sampo.Desktop;
 
 /// <summary>
-/// Starts Sampo: one instance per session, the controller, the tray icon, and the window (hidden when started with --tray).
+/// Starts Sampo: one instance per session, the controller, the tray icon, and the window (created when first shown if started with --tray).
 /// Closing the window keeps Sampo in the notification area; Quit in the tray menu ends it.
 /// Arguments: --tray (no window), --quit (ends the running Sampo, for the installer), --page NAME (first page shown).
 /// </summary>
@@ -29,11 +29,17 @@ public partial class App : Application
     private MainViewModel? _viewModel;
     private TrayIcon? _tray;
     private MainWindow? _window;
+    private string? _firstPage;
 
     public App()
     {
         AppDomain.CurrentDomain.UnhandledException += (_, e) => WriteCrashLog(e.ExceptionObject);
         UnhandledException += (_, e) => WriteCrashLog(e.Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            WriteCrashLog(e.Exception);
+            e.SetObserved();
+        };
         InitializeComponent();
     }
 
@@ -61,6 +67,20 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        try
+        {
+            Launch();
+        }
+        catch (Exception ex)
+        {
+            WriteCrashLog(ex);
+            Log.Write($"Startup failed: {ex.GetType().Name} 0x{ex.HResult:X8} {ex.Message}");
+            throw;
+        }
+    }
+
+    private void Launch()
+    {
         var arguments = Environment.GetCommandLineArgs();
         if (arguments.Contains(SingleInstance.QuitArgument, StringComparer.OrdinalIgnoreCase))
         {
@@ -82,7 +102,9 @@ public partial class App : Application
         // The tray icon keeps Sampo alive with no window open.
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
 
-        Log.Write($"Sampo {Version()} started on {Environment.OSVersion.VersionString}");
+        var startInTray = arguments.Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase);
+        _firstPage = ArgumentAfter(arguments, "--page");
+        Log.Write($"Sampo {Version()} started on {Environment.OSVersion.VersionString}" + (startInTray ? " (--tray)" : string.Empty));
         _backend = new DesktopWallpaperBackend(Log.Write);
         _events = new WindowsSystemEventSource();
         _controller = new SampoController(
@@ -109,16 +131,14 @@ public partial class App : Application
         _viewModel = new MainViewModel(
             _controller,
             startup,
-            new Services.FolderPicker(() => _window!.AppWindow.Id),
+            new Services.FolderPicker(() => EnsureWindow().AppWindow.Id),
             new ShellLauncher(),
             Version());
         _viewModel.Load();
         _viewModel.ShowWindowRequested += (_, _) => ShowWindow();
         _viewModel.QuitRequested += (_, _) => Quit();
 
-        _window = new MainWindow(_viewModel, ArgumentAfter(arguments, "--page"));
-
-        _tray = new TrayIcon(AssetPath("TrayIcon.ico"), _viewModel.TrayToolTip)
+        _tray = new TrayIcon(AssetPath("TrayIcon.ico"), _viewModel.TrayToolTip, Log.Write)
         {
             MenuFactory = () => new[]
             {
@@ -145,7 +165,7 @@ public partial class App : Application
         });
         _viewModel.PropertyChanged += OnViewModelChanged;
 
-        if (!arguments.Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase))
+        if (!startInTray)
         {
             ShowWindow();
         }
@@ -170,7 +190,17 @@ public partial class App : Application
         }
     }
 
-    private void ShowWindow() => _window?.ShowAndActivate();
+    private MainWindow EnsureWindow() => _window ??= new MainWindow(_viewModel!, _firstPage);
+
+    private void ShowWindow()
+    {
+        if (_instance is null || _viewModel is null)
+        {
+            return;
+        }
+
+        EnsureWindow().ShowAndActivate();
+    }
 
     private void Quit()
     {
@@ -182,10 +212,15 @@ public partial class App : Application
         _tray?.Dispose();
         _tray = null;
         _window?.CloseForGood();
+        _window = null;
         _viewModel?.Dispose();
+        _viewModel = null;
         _controller?.Dispose();
+        _controller = null;
         _events?.Dispose();
+        _events = null;
         _backend?.Dispose();
+        _backend = null;
         _instance.Dispose();
         _instance = null;
         Exit();

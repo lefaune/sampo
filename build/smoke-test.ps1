@@ -117,8 +117,12 @@ $png = Join-Path $pngFolder "render-4k.png"
 python -c "from PIL import Image; n = Image.effect_noise((3840, 2160), 60); Image.merge('RGBA', (n, n.rotate(180), n.transpose(0), Image.new('L', n.size, 255))).save(r'$png')"
 dotnet run --project (Join-Path $root "src\Sampo.Cli") --configuration Release -- remove $samples
 dotnet run --project (Join-Path $root "src\Sampo.Cli") --configuration Release -- add $pngFolder
-$process = Start-Process $exe -ArgumentList "--tray" -PassThru
+$process = Start-Process $exe -ArgumentList "--tray" -WorkingDirectory 'C:\Windows\System32' -PassThru
 Start-Sleep -Seconds 15  # scan, then the change at logon after a few seconds
+$process.Refresh()
+$exitDetail = if ($process.HasExited) { " (exit code 0x{0:X8})" -f $process.ExitCode } else { "" }
+Check (-not $process.HasExited) "Sampo --tray keeps running$exitDetail"
+Check ($process.MainWindowHandle -eq [IntPtr]::Zero) "Sampo --tray starts with no window"
 $converted = @(Get-ChildItem (Join-Path $data "wallpapers") -Filter *.jpg -ErrorAction SilentlyContinue)
 Get-Content (Join-Path $data "sampo.log") -ErrorAction SilentlyContinue | Write-Host
 Check ($converted.Count -eq 1) "the PNG was converted to one JPEG"
@@ -128,6 +132,21 @@ Write-Host "converted: $($jpeg.Width) x $($jpeg.Height), $($converted[0].Length)
 Check ($jpeg.RawFormat.Equals([System.Drawing.Imaging.ImageFormat]::Jpeg)) "the converted file is a JPEG"
 Check ($jpeg.Width -le 3840 -and $jpeg.Width -ge 1 -and $jpeg.Height -ge 1) "the JPEG is no larger than the PNG"
 $jpeg.Dispose()
+
+$wake = Start-Process $exe -PassThru
+Check ($wake.WaitForExit(15000)) "a second launch while running in tray ends at once"
+$deadline = (Get-Date).AddSeconds(15)
+do {
+    Start-Sleep -Milliseconds 500
+    $process.Refresh()
+    if ($process.HasExited) { Check $false ("Sampo stays running when woken from tray (exit code 0x{0:X8})" -f $process.ExitCode) }
+} while ($process.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+Check ($process.MainWindowHandle -ne [IntPtr]::Zero) "waking a --tray instance creates and shows its window"
+Start-Sleep -Seconds 4  # gallery thumbnails finish loading off the UI thread
+$process.Refresh()
+$wakeDetail = if ($process.HasExited) { " (exit code 0x{0:X8})" -f $process.ExitCode } else { "" }
+Check (-not $process.HasExited) "Sampo stays running after gallery thumbnails load$wakeDetail"
+
 $quit = Start-Process $exe -ArgumentList "--quit" -Wait -PassThru
 Check ($process.WaitForExit(15000)) "Sampo quits after the PNG test"
 
@@ -137,6 +156,7 @@ Start-Sleep -Seconds 8
 $second = Start-Process $exe -PassThru
 Check ($second.WaitForExit(15000)) "a second Sampo ends at once"
 Check (-not $first.HasExited) "the first Sampo keeps running"
+Check (-not (Test-Path (Join-Path $data "crash.log"))) "no crash.log was written"
 
 # 6. Uninstall while Sampo runs: the uninstaller must close it and clean up.
 $uninstall = Start-Process (Join-Path $app "unins000.exe") -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -Wait -PassThru

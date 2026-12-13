@@ -20,22 +20,30 @@ public sealed class TrayIcon : IDisposable
     private const int CallbackMessage = 0x8000 + 1; // WM_APP + 1
     private const uint IconId = 1;
     private const int FirstCommand = 100;
+    private const int RetryTimerId = 1;
+    private const uint RetryIntervalMs = 1000;
+    private const int MaxAddRetries = 60;
 
     private static int _classCount;
 
     private readonly NativeMethods.WndProc _wndProc;
     private readonly string _className;
     private readonly uint _taskbarCreated;
+    private readonly Action<string>? _log;
     private IntPtr _window;
     private IntPtr _icon;
     private string _toolTip;
     private bool _added;
+    private int _addRetries;
+    private bool _retryTimerRunning;
 
     /// <param name="iconPath">A .ico file; the small icon size is taken from it.</param>
     /// <param name="toolTip">Text shown when the pointer rests on the icon.</param>
-    public TrayIcon(string iconPath, string toolTip)
+    /// <param name="log">Optional diagnostic log sink for registration retries.</param>
+    public TrayIcon(string iconPath, string toolTip, Action<string>? log = null)
     {
         _toolTip = toolTip;
+        _log = log;
         _wndProc = WindowProc;
         _className = $"SampoTray{Environment.ProcessId}_{Interlocked.Increment(ref _classCount)}";
         _taskbarCreated = NativeMethods.RegisterWindowMessage("TaskbarCreated");
@@ -100,6 +108,8 @@ public sealed class TrayIcon : IDisposable
 
     public void Dispose()
     {
+        StopRetryTimer();
+
         if (_added)
         {
             var data = CreateData(0);
@@ -121,10 +131,74 @@ public sealed class TrayIcon : IDisposable
         }
     }
 
-    private void Add()
+    private void Add(bool resetRetries = true)
     {
+        if (resetRetries)
+        {
+            _addRetries = 0;
+        }
+
         var data = CreateData(NativeMethods.NIF_MESSAGE | NativeMethods.NIF_ICON | NativeMethods.NIF_TIP);
+        var error = 0;
         _added = NativeMethods.Shell_NotifyIcon(NativeMethods.NIM_ADD, ref data);
+        if (!_added)
+        {
+            error = Marshal.GetLastWin32Error();
+            // Shell_NotifyIcon can return false on an Explorer timeout even when the icon was registered.
+            _added = NativeMethods.Shell_NotifyIcon(NativeMethods.NIM_MODIFY, ref data);
+        }
+
+        if (_added)
+        {
+            StopRetryTimer();
+            if (_addRetries > 0)
+            {
+                _log?.Invoke($"Tray icon registered after {_addRetries} " + (_addRetries == 1 ? "retry." : "retries."));
+                _addRetries = 0;
+            }
+
+            return;
+        }
+
+        if (_addRetries == 0)
+        {
+            _log?.Invoke($"Tray icon registration failed (Win32 error {error}); retrying.");
+        }
+
+        if (_addRetries < MaxAddRetries)
+        {
+            StartRetryTimer();
+        }
+        else
+        {
+            StopRetryTimer();
+            _log?.Invoke($"Tray icon registration failed after {MaxAddRetries} retries (Win32 error {error}).");
+        }
+    }
+
+    private void StartRetryTimer()
+    {
+        if (_retryTimerRunning || _window == IntPtr.Zero)
+        {
+            return;
+        }
+
+        _retryTimerRunning = NativeMethods.SetTimer(_window, new UIntPtr((uint)RetryTimerId), RetryIntervalMs, IntPtr.Zero) != UIntPtr.Zero;
+    }
+
+    private void StopRetryTimer()
+    {
+        if (!_retryTimerRunning)
+        {
+            return;
+        }
+
+        if (_window != IntPtr.Zero)
+        {
+            NativeMethods.KillTimer(_window, new UIntPtr((uint)RetryTimerId));
+        }
+
+        _retryTimerRunning = false;
     }
 
     private NativeMethods.NOTIFYICONDATA CreateData(uint flags) => new()
@@ -157,9 +231,17 @@ public sealed class TrayIcon : IDisposable
             return IntPtr.Zero;
         }
 
+        if (message == NativeMethods.WM_TIMER && wParam == (IntPtr)RetryTimerId)
+        {
+            _addRetries++;
+            Add(resetRetries: false);
+            return IntPtr.Zero;
+        }
+
         if (message == _taskbarCreated && _taskbarCreated != 0)
         {
-            Add();
+            _added = false;
+            Add(resetRetries: true);
             ShellRestarted?.Invoke(this, EventArgs.Empty);
             return IntPtr.Zero;
         }

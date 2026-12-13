@@ -14,6 +14,7 @@ internal static class NativeMethods
     public const uint NIF_TIP = 0x4;
 
     public const uint WM_NULL = 0x0000;
+    public const uint WM_TIMER = 0x0113;
     public const uint WM_LBUTTONUP = 0x0202;
     public const uint WM_RBUTTONUP = 0x0205;
 
@@ -87,7 +88,7 @@ internal static class NativeMethods
         public int Y;
     }
 
-    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "Shell_NotifyIconW")]
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, SetLastError = true, EntryPoint = "Shell_NotifyIconW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool Shell_NotifyIcon(uint message, ref NOTIFYICONDATA data);
 
@@ -115,6 +116,13 @@ internal static class NativeMethods
     [DllImport("user32.dll", CharSet = CharSet.Unicode, EntryPoint = "PostMessageW")]
     [return: MarshalAs(UnmanagedType.Bool)]
     public static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern UIntPtr SetTimer(IntPtr window, UIntPtr idEvent, uint elapseMs, IntPtr timerFunc);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool KillTimer(IntPtr window, UIntPtr idEvent);
 
     [DllImport("user32.dll")]
     public static extern IntPtr CreatePopupMenu();

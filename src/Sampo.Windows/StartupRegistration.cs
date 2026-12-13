@@ -31,7 +31,7 @@ public sealed class StartupRegistration : IStartupRegistration
         get
         {
             using var run = Registry.CurrentUser.OpenSubKey(RunKey);
-            if (run?.GetValue(_valueName) is not string)
+            if (run?.GetValue(_valueName) is not string value || string.IsNullOrWhiteSpace(value))
             {
                 return false;
             }
@@ -61,7 +61,7 @@ public sealed class StartupRegistration : IStartupRegistration
     public void Refresh()
     {
         using var run = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
-        if (run?.GetValue(_valueName) is string current && !string.Equals(current, _command, StringComparison.OrdinalIgnoreCase))
+        if (run?.GetValue(_valueName) is string current && !string.IsNullOrWhiteSpace(current) && !string.Equals(current, _command, StringComparison.OrdinalIgnoreCase))
         {
             run.SetValue(_valueName, _command, RegistryValueKind.String);
         }
