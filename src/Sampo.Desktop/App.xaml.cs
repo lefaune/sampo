@@ -83,7 +83,7 @@ public partial class App : Application
         DispatcherShutdownMode = DispatcherShutdownMode.OnExplicitShutdown;
 
         Log.Write($"Sampo {Version()} started on {Environment.OSVersion.VersionString}");
-        _backend = new DesktopWallpaperBackend();
+        _backend = new DesktopWallpaperBackend(Log.Write);
         _events = new WindowsSystemEventSource();
         _controller = new SampoController(
             new LoggingWallpaperBackend(
@@ -131,6 +131,18 @@ public partial class App : Application
             },
         };
         _tray.Activated += (_, _) => ShowWindow();
+        _tray.ShellRestarted += (_, _) => queue.TryEnqueue(() =>
+        {
+            if (_instance is null)
+            {
+                return;
+            }
+
+            Log.Write("Windows Shell restarted; resetting wallpaper connection.");
+            _backend?.Reset();
+            _viewModel?.Monitors.Reload();
+            _viewModel?.Gallery.RefreshOnScreen();
+        });
         _viewModel.PropertyChanged += OnViewModelChanged;
 
         if (!arguments.Contains(StartupRegistration.TrayArgument, StringComparer.OrdinalIgnoreCase))

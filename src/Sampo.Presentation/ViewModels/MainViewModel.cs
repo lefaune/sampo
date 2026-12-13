@@ -12,6 +12,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 {
     private readonly SampoController _controller;
     private string? _problemMessage;
+    private ProblemKind? _problemKind;
 
     public MainViewModel(
         SampoController controller,
@@ -35,7 +36,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         TogglePauseCommand = new RelayCommand(() => _controller.SetPaused(!_controller.IsPaused));
         OpenCommand = new RelayCommand(() => ShowWindowRequested?.Invoke(this, EventArgs.Empty));
         QuitCommand = new RelayCommand(() => QuitRequested?.Invoke(this, EventArgs.Empty));
-        DismissProblemCommand = new RelayCommand(() => ProblemMessage = null);
+        DismissProblemCommand = new RelayCommand(ClearProblem);
 
         Text.PropertyChanged += OnLanguageChanged;
         _controller.SettingsChanged += OnSettingsChanged;
@@ -174,17 +175,29 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _controller.ProblemOccurred -= OnProblem;
     }
 
-    private void ShowProblem(string message) => ProblemMessage = message;
-
-    private void OnProblem(object? sender, Problem problem) => ShowProblem(problem.Kind switch
+    private void ShowProblem(string message, ProblemKind? kind = null)
     {
-        ProblemKind.NoImages => Text.ProblemNoImages,
-        ProblemKind.RotationFailed => Text.Format(Text.ProblemRotationFailed, problem.Detail ?? string.Empty),
-        ProblemKind.LoadFailed => Text.Format(Text.ProblemLoadFailed, problem.Detail ?? string.Empty),
-        ProblemKind.SaveFailed => Text.Format(Text.ProblemSaveFailed, problem.Detail ?? string.Empty),
-        ProblemKind.ImageUnusable => Text.Format(Text.ProblemImageUnusable, problem.Detail ?? string.Empty),
-        _ => Text.Format(Text.ProblemImageMissing, problem.Detail ?? string.Empty),
-    });
+        _problemKind = kind;
+        ProblemMessage = message;
+    }
+
+    private void ClearProblem()
+    {
+        _problemKind = null;
+        ProblemMessage = null;
+    }
+
+    private void OnProblem(object? sender, Problem problem) => ShowProblem(
+        problem.Kind switch
+        {
+            ProblemKind.NoImages => Text.ProblemNoImages,
+            ProblemKind.RotationFailed => Text.Format(Text.ProblemRotationFailed, problem.Detail ?? string.Empty),
+            ProblemKind.LoadFailed => Text.Format(Text.ProblemLoadFailed, problem.Detail ?? string.Empty),
+            ProblemKind.SaveFailed => Text.Format(Text.ProblemSaveFailed, problem.Detail ?? string.Empty),
+            ProblemKind.ImageUnusable => Text.Format(Text.ProblemImageUnusable, problem.Detail ?? string.Empty),
+            _ => Text.Format(Text.ProblemImageMissing, problem.Detail ?? string.Empty),
+        },
+        problem.Kind);
 
     private void OnSettingsChanged(object? sender, EventArgs e)
     {
@@ -204,9 +217,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Gallery.Reload();
         Folders.Reload();
         Monitors.Reload();
-        if (_problemMessage == Text.ProblemNoImages && _controller.Library.GetCandidates().Count > 0)
+        if (_problemKind == ProblemKind.NoImages && _controller.Library.GetCandidates().Count > 0)
         {
-            ProblemMessage = null;
+            ClearProblem();
         }
     }
 
@@ -220,9 +233,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         Gallery.RefreshOnScreen();
         Monitors.RefreshCurrentImages();
-        if (_problemMessage == Text.ProblemNoImages)
+        if (_problemKind is ProblemKind.NoImages or ProblemKind.RotationFailed or ProblemKind.ImageMissing or ProblemKind.ImageUnusable)
         {
-            ProblemMessage = null;
+            ClearProblem();
         }
     }
 

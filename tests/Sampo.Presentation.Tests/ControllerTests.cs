@@ -83,6 +83,8 @@ public class ControllerTests
         h.Backend.Fail = false;
         h.Main.NextCommand.Execute(null);
         Assert.Equal(2, h.Backend.Shown.Count);
+        Assert.Null(h.Main.ProblemMessage);
+        Assert.Null(h.Controller.LastProblem);
     }
 
     [Fact]
@@ -109,6 +111,24 @@ public class ControllerTests
         await h.StartAsync();
 
         Assert.Equal(RotationMode.Interval, h.Controller.Settings.Rotation.Mode);
+        Assert.NotNull(h.Main.ProblemMessage);
+    }
+
+    [Fact]
+    public async Task A_load_problem_is_not_cleared_when_a_wallpaper_change_succeeds()
+    {
+        using var h = new Harness();
+        h.AddFolderOnDisk("pics", 5);
+        File.WriteAllText(h.SettingsPath, "{ not json");
+
+        await h.StartAsync(l => l.AddSource(new ImageSource(P("pics"))));
+        Assert.Equal(ProblemKind.LoadFailed, h.Controller.LastProblem?.Kind);
+        Assert.NotNull(h.Main.ProblemMessage);
+
+        h.Main.NextCommand.Execute(null);
+
+        Assert.Equal(2, h.Backend.Shown.Count);
+        Assert.Equal(ProblemKind.LoadFailed, h.Controller.LastProblem?.Kind);
         Assert.NotNull(h.Main.ProblemMessage);
     }
 

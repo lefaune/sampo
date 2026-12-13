@@ -163,7 +163,7 @@ public sealed class JpegWallpaperBackend : IWallpaperBackend
                 File.Delete(Path.ChangeExtension(file.FullName, SourceExtension));
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.COMException)
         {
             // Tried again after the next change.
         }

@@ -78,6 +78,9 @@ public sealed class TrayIcon : IDisposable
     /// <summary>A left click on the icon.</summary>
     public event EventHandler? Activated;
 
+    /// <summary>Windows Explorer restarted and rebuilt the notification area.</summary>
+    public event EventHandler? ShellRestarted;
+
     /// <summary>Builds the menu each time it opens, so labels follow the language and the pause state.</summary>
     public Func<IReadOnlyList<TrayMenuItem>>? MenuFactory { get; set; }
 
@@ -157,6 +160,7 @@ public sealed class TrayIcon : IDisposable
         if (message == _taskbarCreated && _taskbarCreated != 0)
         {
             Add();
+            ShellRestarted?.Invoke(this, EventArgs.Empty);
             return IntPtr.Zero;
         }
 

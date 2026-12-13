@@ -13,7 +13,9 @@ public class JpegWallpaperBackendTests
 
         public Dictionary<string, string> Shown { get; } = new();
 
-        public IReadOnlyList<MonitorInfo> GetMonitors() => Monitors;
+        public Func<IReadOnlyList<MonitorInfo>>? OnGetMonitors { get; set; }
+
+        public IReadOnlyList<MonitorInfo> GetMonitors() => OnGetMonitors is not null ? OnGetMonitors() : Monitors;
 
         public void SetWallpaper(string? monitorId, string imagePath)
         {
@@ -147,5 +149,30 @@ public class JpegWallpaperBackendTests
         Assert.Equal(JpegWallpaperBackend.KeepRecent, Directory.GetFiles(cache, "*.source").Length);
         Assert.False(File.Exists(firstJpeg));
         Assert.True(File.Exists(windows.Shown["m0"]));
+    }
+
+    [Fact]
+    public void A_COM_error_while_pruning_does_not_fail_SetWallpaper()
+    {
+        using var dir = new TempDir();
+        var png = Write(dir, "render.png", Png);
+        var calls = 0;
+        var windows = new Windows();
+        windows.OnGetMonitors = () =>
+        {
+            calls++;
+            if (calls > 1)
+            {
+                throw new System.Runtime.InteropServices.COMException("The RPC server is unavailable.", unchecked((int)0x800706BA));
+            }
+
+            return windows.Monitors;
+        };
+        var backend = new JpegWallpaperBackend(windows, new Converter(), Path.Combine(dir.Path, "cache"));
+
+        backend.SetWallpaper("m0", png);
+
+        Assert.Equal(2, calls);
+        Assert.Equal(png, backend.GetWallpaper("m0"));
     }
 }

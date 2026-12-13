@@ -352,6 +352,11 @@ public sealed class SampoController : IDisposable
             return;
         }
 
+        if (LastProblem?.Kind is ProblemKind.NoImages or ProblemKind.RotationFailed or ProblemKind.ImageMissing or ProblemKind.ImageUnusable)
+        {
+            LastProblem = null;
+        }
+
         WallpaperChanged?.Invoke(this, result);
     }
 
